@@ -9,99 +9,90 @@ estabilidade numérica.
 
 Como executar
 -------------
-1. Crie um ambiente virtual (recomendado):
+# Interpolação polinomial — estudo comparativo (manual vs NumPy vs SciPy)
+
+Este repositório contém uma implementação didática de interpolação polinomial
+obtida resolvendo sistemas lineares Vandermonde. O objetivo é comparar:
+
+- uma implementação manual (eliminação de Gauss com pivoteamento parcial),
+- as rotinas otimizadas de NumPy (`np.linalg.solve`) e
+- a implementação de SciPy (`scipy.linalg.solve`, quando disponível).
+
+O código foca em didática: clareza das operações matriciais, medições de
+tempo (com warm-up) e análise simples de estabilidade numérica (número de
+condição da matriz Vandermonde, comparação de coeficientes e erro de
+interpolação nos pontos).
+
+Arquivos importantes
+--------------------
+- `main.py` — implementação consolidada das funções (Vandermonde, solver
+  manual, wrappers para NumPy/SciPy, avaliação do polinômio), demos e testes
+  integrados. Rode com `--test` para executar os testes unitários.
+- `requirements.txt` — dependências principais (numpy, scipy). Use um venv
+  e instale essas dependências para obter os testes/demos completos.
+
+Instalação rápida (Windows PowerShell)
+-------------------------------------
+1. Criar um ambiente virtual (recomendado):
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\activate
-pip install -U pip
-pip install numpy scipy
+.\.venv\Scripts\Activate.ps1    # ou ative de acordo com sua política
 ```
 
-2. Rode o demo:
+2. Atualizar pip e instalar dependências:
 
 ```powershell
-python .\demo.py
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-O `demo.py` imprime uma demonstração passo-a-passo, comparações entre métodos
-e um caso mal condicionado (pontos equiespaçados) para evidenciar diferenças
-numéricas.
+Como executar
+--------------
+- Rodar o demo principal (imprime comparação de métodos e caso mal
+  condicionado):
+
+```powershell
+.\.venv\Scripts\python.exe .\main.py
+```
+
+- Rodar os testes unitários (integrados em `main.py`):
+
+```powershell
+.\.venv\Scripts\python.exe .\main.py --test
+```
 
 O que observar
 --------------
-- Para poucos pontos bem distribuídos, os três métodos produzem coeficientes
-  equivalentes (diferenças ~ 1e-15) e erro de interpolação nos pontos ~ 0.
-- Para muitos pontos equiespaçados (Vandermonde mal condicionado), o número
-  de condição cresce exponencialmente. Os coeficientes podem divergir entre
-  métodos; entretanto, o polinômio ainda geralmente passa pelos pontos (erro
-  nos pontos pequeno) devido à natureza do problema de interpolação.
-- Não conte o custo de import de uma biblioteca (SciPy) quando comparar
-  tempos: o `demo.py` faz um warm-up e mede apenas a chamada de resolução.
+- Para poucos pontos e nós bem distribuídos, os coeficientes obtidos pelos
+  três métodos são numericamente equivalentes (diferenças ~1e-15) e o erro de
+  interpolação nos pontos é ~0.
+- Para muitos pontos equiespaçados, a matriz de Vandermonde se torna mal
+  condicionada — o número de condição cresce rapidamente. Isso pode causar
+  grandes diferenças entre coeficientes calculados por métodos diferentes,
+  mesmo quando o polinômio ainda passa aproximadamente pelos pontos.
+- O `main.py` inclui um warm-up antes de medir tempos para reduzir o custo de
+  import/primeira chamada na comparação de velocidade entre métodos.
 
-Arquivos
---------
-- `main.py`: implementações de gaussian_elimination, construção da Vandermonde,
-  wrappers para NumPy e SciPy e função de avaliação do polinômio.
-- `demo.py`: scripts de demonstração, medições e legendas explicativas.
+Notas e recomendações
+---------------------
+- Este repositório é didático. Para problemas práticos com muitos pontos,
+  prefira abordagens numericamente mais estáveis: bases ortogonais (polinômios
+  de Chebyshev), interpolação barycêntrica ou ajuste por mínimos quadrados
+  com regularização.
+- Se quiser exportar coeficientes ou salvar resultados, diga qual formato
+  prefere (CSV, JSON, .npy) que adiciono uma opção `--save`/flag correspondente.
 
-Testes
-------
-Há um arquivo de testes básico em `tests/test_main.py` que pode ser executado
-com `python -m pytest` se desejar (pytest recomendado) — caso não tenha, use
-`unittest` com `python -m unittest`.
-
-Observações finais
-------------------
-Este repositório é pensado para fins didáticos. Para aplicações numéricas
-robustas de interpolação em muitos pontos, prefira métodos baseados em bases
-ortogonais (por exemplo, Chebyshev), interpolação barycêntrica ou ajuste
-por mínimos quadrados com base adequada.
-# Vetores e Matrizes em Python — Interpolação Polinomial
-
-Este repositório contém uma implementação didática de interpolação polinomial usando
-resolução de sistemas lineares (Vandermonde) e comparação entre:
-
-- Implementação manual (eliminação de Gauss com pivoteamento parcial)
-- NumPy (np.linalg.solve)
-- SciPy (scipy.linalg.solve) — opcional
-
-Arquivos principais:
-- `main.py`: funções limpas e testáveis (solver manual, montagem de Vandermonde, avaliações)
-- `demo.py`: scripts de demonstração e comparação (mantido separado para não poluir `main.py`)
-
-Como executar (Windows PowerShell):
-
-1. Criar e usar um ambiente virtual (recomendado):
+Exemplos rápidos
+---------------
+- Rodar demo e ver o caso mal condicionado (n grande):
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1    # se sua política de execução permitir
-# ou execute diretamente com o python do venv: .\.venv\Scripts\python.exe script.py
+.\.venv\Scripts\python.exe .\main.py
 ```
 
-2. Instalar dependências (opcional — necessário para comparar com NumPy/SciPy):
+- Rodar apenas os testes:
 
 ```powershell
-pip install --upgrade pip
-pip install numpy scipy
+.\.venv\Scripts\python.exe .\main.py --test
 ```
-
-3. Rodar demo:
-
-```powershell
-python .\demo.py
-# ou: .\.venv\Scripts\python.exe .\demo.py
-```
-
-Como rodar os testes:
-
-O repositório pode incluir testes unitários com `unittest`. Para executar todos os testes:
-
-```powershell
-#.\.venv\Scripts\python.exe -m unittest discover -v
-```
-
-Notas:
-- Mantenha `main.py` focado nas funções; use `demo.py` para scripts interativos/prints.
-- Para projetos maiores, considere mover testes para `tests/` e usar `pytest`.

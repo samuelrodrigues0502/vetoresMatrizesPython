@@ -86,10 +86,29 @@ def gaussian_elimination(A: List[List[float]], b: List[float]) -> List[float]:
 
 
 def fit_polynomial_manual(x: List[float], y: List[float]) -> List[float]:
+    """Ajusta um polinômio pelos pontos (x, y) usando o solver manual.
+
+    Este wrapper monta a matriz de Vandermonde em ordem crescente e usa a
+    função `gaussian_elimination` para resolver o sistema. Retorna a lista de
+    coeficientes [a0, a1, ..., a_{n-1}].
+
+    Args:
+        x: lista de abscissas
+        y: lista de ordenadas
+
+    Returns:
+        Lista de coeficientes do polinômio.
+    """
     return gaussian_elimination(vandermonde_matrix(x), y)
 
 
 def fit_polynomial_numpy(x: List[float], y: List[float]) -> Optional[List[float]]:
+    """Ajusta um polinômio usando NumPy (np.linalg.solve).
+
+    Se o NumPy não estiver disponível, retorna None. Internamente usa
+    `np.vander(..., increasing=True)` para manter a mesma convenção de
+    coeficientes da implementação manual.
+    """
     if np is None:
         return None
     A = np.vander(np.array(x), N=len(x), increasing=True)
@@ -97,6 +116,12 @@ def fit_polynomial_numpy(x: List[float], y: List[float]) -> Optional[List[float]
 
 
 def fit_polynomial_scipy(x: List[float], y: List[float]) -> Optional[List[float]]:
+    """Ajusta um polinômio usando SciPy (`scipy.linalg.solve`) se disponível.
+
+    O wrapper aceita ausência do NumPy (usa a Vandermonde como lista de
+    listas), mas requer o SciPy para efetuar a resolução; retorna None se
+    SciPy não estiver presente.
+    """
     if scipy_solve is None:
         return None
     if np is None:
@@ -109,6 +134,18 @@ def fit_polynomial_scipy(x: List[float], y: List[float]) -> Optional[List[float]
 
 
 def evaluate_polynomial(coeffs: List[float], x: float) -> float:
+    """Avalia um polinômio nos pontos x usando o método de Horner.
+
+    Dados os coeficientes [a0, a1, ..., a_{n-1}] (ordem crescente), Horner
+    permite avaliar p(x) de forma eficiente numérica e com custo linear O(n).
+
+    Args:
+        coeffs: lista de coeficientes do polinômio
+        x: ponto onde avaliar
+
+    Returns:
+        Valor de p(x).
+    """
     s = 0.0
     for a in reversed(coeffs):
         s = s * x + a
@@ -143,9 +180,24 @@ def demo_gauss_steps():
 
 
 def _measure_solve(func, repeats=5):
+    """Mede o tempo médio de execução de uma função `func`.
+
+    - Executa `func()` uma vez como warm-up (ignora exceções nessa fase).
+    - Executa `func()` `repeats` vezes, mede cada chamada (perf_counter)
+      e retorna a média dos tempos e o último resultado retornado por `func`.
+
+    Args:
+        func: callable sem argumentos que resolve e retorna alguma coisa
+        repeats: número de repetições para medir (default 5)
+
+    Returns:
+        (tempo_médio_em_segundos, último_resultado)
+    """
     try:
         func()
     except Exception:
+        # Warm-up falhou (por ex. solver não disponível); continuamos para
+        # medir as chamadas normais e permitir que o chamador trate None.
         pass
     times = []
     res = None
@@ -264,6 +316,16 @@ def compare_methods(x: List[float], y: List[float]):
 
 
 def demo_ill_conditioned(n: int = 12):
+    """Prepara um caso ilustrativo com nós equiespaçados (Vandermonde)
+
+    - Gera n pontos x equiespaçados no intervalo [0, 1] e y = sin(x).
+    - Estima (quando possível) o número de condição da matriz de Vandermonde
+      usando NumPy (np.linalg.cond) e emite uma advertência se estiver muito
+      grande. Por fim, chama `compare_methods` para imprimir a comparação.
+
+    Args:
+        n: número de pontos (padrão 12)
+    """
     print('\n=== Exemplo: Vandermonde mal condicionado (equispaced) ===')
     x = [i / (n - 1) for i in range(n)]
     y = [math.sin(xi) for xi in x]
@@ -285,11 +347,18 @@ def demo_ill_conditioned(n: int = 12):
 
 
 def main_demo():
-    demo_gauss_steps()
-    x2 = [0.0, 1.0, 2.0, 3.0]
-    y2 = [math.sin(xi) for xi in x2]
-    compare_methods(x2, y2)
-    demo_ill_conditioned(n=16)
+        """Função principal que executa os demos.
+
+        - demo_gauss_steps: demonstração passo-a-passo do solver manual.
+        - compare_methods: compara os três métodos em um caso simples.
+        - demo_ill_conditioned: executa um caso com n maior para ilustrar
+            problemas de condicionamento.
+        """
+        demo_gauss_steps()
+        x2 = [0.0, 1.0, 2.0, 3.0]
+        y2 = [math.sin(xi) for xi in x2]
+        compare_methods(x2, y2)
+        demo_ill_conditioned(n=16)
 
 
 ### --- testes integrados ---
